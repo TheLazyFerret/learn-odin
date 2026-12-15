@@ -24,7 +24,7 @@ DoubleLinkedList :: struct($T: typeid) {
 	tail: ^Node(T),
 }
 
-// Create and insert a new node from the back.
+// Create and insert a new node and insert it in the back.
 insert_back :: proc(list: ^DoubleLinkedList($T), val: T) {
 	// Allocate the new node.
 	new_node := create_node(val)
@@ -39,6 +39,7 @@ insert_back :: proc(list: ^DoubleLinkedList($T), val: T) {
 	list.tail = new_node
 }
 
+// Create and insert a new node and insert it in the front.
 insert_front :: proc(list: ^DoubleLinkedList($T), val: T) {
 	new_node := create_node(val)
 	if list.head == nil && list.tail == nil {
@@ -51,7 +52,51 @@ insert_front :: proc(list: ^DoubleLinkedList($T), val: T) {
 	list.head = new_node
 }
 
-/// Free all nodes in the list.
+// Remove a node in the position p. Return false if the position is not valid.
+remove_node :: proc(list: ^DoubleLinkedList($T), p: uint) -> bool {
+	aux := uint(0)
+	viewer := list.head
+	for aux < p {
+		if viewer == nil {
+			return false
+		}
+	aux += 1
+	viewer = viewer.next
+	}
+	if viewer == nil {
+		return false
+	} else if viewer == list.head {
+		next := list.head.next
+		next.prev = nil
+		list.head = next
+		free(viewer)
+		return true
+	} else if viewer == list.tail {
+		prev := list.tail.prev
+		prev.next = nil
+		list.tail = prev
+		free(viewer)
+		return true
+	}
+	prev := viewer.prev
+	next := viewer.next
+	prev.next = next
+	next.prev = prev
+	free(viewer)
+	return true
+}
+
+// Print the link list from head to tail.
+print_list :: proc(list: DoubleLinkedList($T)) {
+	viewer := list.head
+	for viewer != nil {
+		fmt.printf("{} ", viewer.data)
+		viewer = viewer.next
+	}
+	fmt.println()
+}
+
+// Free all nodes in the list.
 delete_list :: proc(list: ^DoubleLinkedList($T)) {
 	for list.head != nil {
 		aux := list.head
@@ -68,11 +113,13 @@ main :: proc() {
 	insert_back(&list, 3)
 	insert_front(&list, 67)
 
-	viewer := list.tail
-	for viewer != nil {
-		fmt.println(viewer.data)
-		viewer = viewer.prev
-	}
+	fmt.println(remove_node(&list, 2))
+	print_list(list)
+
+	fmt.println(remove_node(&list, 0))
+	print_list(list)
+
+	fmt.println(remove_node(&list, 3))
 
 	delete_list(&list)
 }
