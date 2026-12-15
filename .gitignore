@@ -52,6 +52,7 @@ Mkfile.old
 
 # debug information files
 *.dwo
+debug_*
 
 # Env files.
 .envrc
