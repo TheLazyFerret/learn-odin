@@ -2,6 +2,17 @@
 
 package main
 
-main :: proc() {
+import "core:fmt"
+import "core:os"
 
+main :: proc() {
+	bytes, open_err := os.read_entire_file("./example.json", context.allocator)
+	if open_err != nil {
+		fmt.printfln("Error reading file: {}", open_err)
+	}
+	defer delete(bytes)
+
+	fmt.println(string(bytes))
+	value, pos, err := parse_object(bytes, 0)
+	
 }
