@@ -4,6 +4,7 @@ package main
 
 import "core:fmt"
 import "core:slice"
+import "core:strconv"
 import "core:strings"
 
 WHITESPACES :: []u8{' ', '\n', '\r', '\t'}
@@ -65,15 +66,18 @@ is_digit :: proc(byte: u8) -> bool {
 }
 
 is_number_start :: proc(byte: u8) -> bool {
-	return byte == '-' || (is_digit(byte) && (byte != '0'))
+	return byte == '-' || is_digit(byte)
 }
 
 // Parse a single int type, returning the position where the int finished.
 parse_int :: proc(data: []u8, pos: uint) -> (uint, ParseError) {
 	aux := pos
-	// Check the first number is between 1-9 or '-'.
+	// Check the first number is between 0-9 or '-'.
 	if !is_number_start(data[aux]) {
 		return 0, .ErrParsingInt
+	}
+	if data[aux] == '0' {
+		return aux + 1, .None
 	}
 	// Go to the next position.
 	aux += 1
@@ -128,7 +132,8 @@ parse_object :: proc(data: []u8, pos: uint) -> (res: Object, new_pos: uint, err:
 			return {}, current_pos, name_err
 		}
 		// Get the name of the slice. next to current so skip the initial '"'.
-		name := data[current_pos + 1:name_pos]
+		name_bytes := data[current_pos + 1:name_pos]
+		name := strings.clone(string(name_bytes))
 		current_pos = name_pos + 1
 		current_pos = skip_whitespaces(data, current_pos)
 		// Find the separator ':'.
@@ -139,18 +144,48 @@ parse_object :: proc(data: []u8, pos: uint) -> (res: Object, new_pos: uint, err:
 		current_pos = skip_whitespaces(data, current_pos)
 		if data[current_pos] == '"' {
 			// The value is a string.
-
+			value_pos, value_err := parse_string(data, current_pos)
+			if value_err != .None {
+				return {}, current_pos, value_err
+			}
+			value_bytes := data[current_pos + 1:value_pos]
+			value := strings.clone(string(value_bytes))
+			current_pos = value_pos + 1
+			// Insert the pair in the object.
+			map_insert(&object, name, value)
 		} else if is_number_start(data[current_pos]) {
 			// The value is a number.
-
+			value_pos, value_err := parse_int(data, current_pos)
+			if value_err != .None {
+				return {}, current_pos, value_err
+			}
+			value_bytes := data[current_pos:value_pos]
+			value, _ := strconv.parse_int(string(value_bytes))
+			current_pos = value_pos
+			// Insert the pair in the object.
+			map_insert(&object, name, value)
 		} else if data[current_pos] == '{' {
 			// The value is a object.
+			value, value_pos, value_err := parse_object(data, current_pos)
+			if value_err != .None {
+				return {}, current_pos, value_err
+			}
+			current_pos = value_pos + 1
+			// Insert the pair in the object.
+			map_insert(&object, name, value)
 		} else {
-			// Unkown (error).
 			return {}, current_pos, .ErrParsingObject
 		}
-
-		break
+		current_pos = skip_whitespaces(data, current_pos)
+		if data[current_pos] == ',' {
+			current_pos += 1
+			continue
+		} else {
+			break
+		}
+	}
+	if data[current_pos] != '}' {
+		return {}, current_pos, .ErrParsingObject
 	}
 
 	return object, current_pos, .None
@@ -166,4 +201,21 @@ skip_whitespaces :: proc(data: []u8, pos: uint) -> uint {
 		aux += 1
 	}
 	return aux
+}
+
+print_object :: proc(object : Object, indent := uint(0)) {
+	fmt.println("{")
+	for key, value in object {
+		for _ in (0..<indent) {
+			fmt.print(" ")
+		}
+		if _, ok := value.(Object); ok {
+			fmt.printf("{} : ", key)
+			print_object(value.(Object), indent + 2)
+			fmt.println()
+		} else {
+			fmt.printfln("{} : {}", key, value)
+		}
+	}
+	fmt.println("}")
 }

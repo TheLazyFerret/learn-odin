@@ -12,7 +12,9 @@ main :: proc() {
 	}
 	defer delete(bytes)
 
-	fmt.println(string(bytes))
-	value, pos, err := parse_object(bytes, 0)
-	
+	object, pos, err := parse_object(bytes, 0)
+
+	print_object(object)
+
+	delete_json_data(object)
 }

@@ -58,3 +58,5 @@ debug_*
 .envrc
 .direnv/
 .env
+
+example.json
